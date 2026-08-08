@@ -1,0 +1,11 @@
+{
+  "name": "Day",
+  "short_name": "Day",
+  "description": "A private daily page — mood, tasks, notes.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF"
+}
