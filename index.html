@@ -364,6 +364,34 @@ button{font-family:inherit}
 .keyrow i{width:8px;height:8px;border-radius:3px;display:block}
 .mini .rmk{font-size:12.5px;color:var(--faint);font-style:italic;margin-top:3px;line-height:1.45}
 
+/* rich text fields */
+.rtbar{display:flex;gap:3px;margin-bottom:7px}
+.rtbar button{border:0;background:none;color:var(--faint);cursor:pointer;width:30px;height:27px;
+  border-radius:8px;display:grid;place-items:center;transition:background .15s,color .15s}
+.rtbar button:hover{background:var(--surf-2);color:var(--text)}
+.rtbar button.on{background:var(--jade-soft);color:var(--jade)}
+.rt{width:100%;background:var(--surf);border:1px solid var(--edge);border-radius:12px;
+  color:var(--text);font:inherit;line-height:1.65;padding:13px 15px;min-height:52px;
+  transition:border-color .18s,background .18s}
+.rt.tall{min-height:110px}
+.rt:focus{outline:none;border-color:var(--line);background:var(--page)}
+.rt:empty:before{content:attr(data-ph);color:var(--faint)}
+.rt>*:first-child{margin-top:0}
+.rt>*:last-child{margin-bottom:0}
+.rt p,.rt div{margin:0 0 5px}
+.rt ul,.rt ol{margin:5px 0;padding-left:21px}
+.rt ul{list-style:disc}
+.rt ol{list-style:decimal}
+.rt li{margin-bottom:3px}
+.rt ul.cl{list-style:none;padding-left:1px}
+.rt ul.cl li{display:flex;align-items:flex-start;gap:9px}
+.rt ul.cl input[type=checkbox]{flex:none;margin-top:5px;width:15px;height:15px;
+  accent-color:var(--jade);cursor:pointer}
+.rt ul.cl li:has(input:checked){color:var(--faint);text-decoration:line-through;
+  text-decoration-color:var(--line)}
+.rt b,.rt strong{font-weight:600;color:var(--text)}
+
+/* rich text fields end */
 /* history */
 
 
@@ -397,9 +425,9 @@ button{font-family:inherit}
 .panel .sub{color:var(--muted);font-size:14px;margin-bottom:20px}
 .field{margin-bottom:15px}
 .field label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
-.field input{width:100%;background:var(--surf);border:1px solid var(--edge);border-radius:10px;color:var(--text);
+.field input,.field select{width:100%;background:var(--surf);border:1px solid var(--edge);border-radius:10px;color:var(--text);
   font-family:var(--mono);font-size:13px;padding:11px 13px}
-.field input:focus{outline:none;border-color:var(--line)}
+.field input:focus,.field select:focus{outline:none;border-color:var(--line)}
 .field .hint{font-size:12px;color:var(--faint);margin-top:5px;line-height:1.45}
 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -520,7 +548,7 @@ button{font-family:inherit}
 
     <section class="sec">
       <div class="sec-head"><h2>Notes</h2><div class="rule"></div></div>
-      <textarea class="ta notes" id="notes" placeholder="Anything else worth keeping"></textarea>
+      <div id="notesBox"></div>
     </section>
   </div>
 
@@ -609,12 +637,14 @@ button{font-family:inherit}
     <p class="sub">Stored on this device only. You'll paste these once per device.</p>
     <div class="field">
       <label for="fUrl">Apps Script web app URL</label>
-      <input id="fUrl" placeholder="https://script.google.com/macros/s/.../exec" spellcheck="false" autocomplete="off">
+      <input id="fUrl" placeholder="https://script.google.com/macros/s/.../exec" spellcheck="false"
+        autocomplete="off" autocapitalize="off" autocorrect="off" inputmode="url">
       <div class="hint">Ends in /exec. From Deploy → New deployment → Web app.</div>
     </div>
     <div class="field">
       <label for="fToken">Shared secret</label>
-      <input id="fToken" placeholder="same string as SECRET in Code.gs" spellcheck="false" autocomplete="off">
+      <input id="fToken" placeholder="same string as SECRET in Code.gs" spellcheck="false"
+        autocomplete="off" autocapitalize="off" autocorrect="off">
     </div>
     <div class="field">
       <label for="fName">Your name</label>
@@ -624,6 +654,19 @@ button{font-family:inherit}
     <div class="field">
       <label for="fMantra">The line under it</label>
       <input id="fMantra" placeholder="Remember who you are" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="fTz">Show times in</label>
+      <select id="fTz">
+        <option value="Asia/Kolkata">India — Asia/Kolkata</option>
+        <option value="">This device's timezone</option>
+        <option value="America/New_York">US Eastern</option>
+        <option value="America/Chicago">US Central</option>
+        <option value="America/Los_Angeles">US Pacific</option>
+        <option value="Europe/London">UK — London</option>
+        <option value="UTC">UTC</option>
+      </select>
+      <div class="hint">Keep this on India even when your laptop is set to US time for the shift. Times you type are stored exactly as written — this only decides what the app thinks "now" is.</div>
     </div>
     <div class="field">
       <label for="fRoll">New day begins at</label>
@@ -691,7 +734,8 @@ var DOWS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 function read(k,fb){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):fb; }catch(e){ return fb; } }
 function write(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 
-var DEFAULTS={ url:"", token:"", rollover:"03:00", name:"Anand", mantra:"Remember who you are" };
+var DEFAULTS={ url:"", token:"", rollover:"03:00", tz:"Asia/Kolkata",
+               name:"Anand", mantra:"Remember who you are" };
 var cfg=Object.assign({},DEFAULTS,read("day.cfg",{}));
 var lib=read("day.lib",null)||{
   foods:SEED_FOODS.slice(),
@@ -711,14 +755,30 @@ function pad(n){ return n<10?"0"+n:""+n; }
 function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
 function parseISO(s){ var p=s.split("-"); return new Date(+p[0],+p[1]-1,+p[2]); }
 function hm(t){ if(!t) return null; var p=t.split(":"); return (+p[0])*60+(+p[1]); }
+/* The wall clock in a chosen timezone, so the app doesn't drift when this
+   device is set to the shift's timezone rather than where you actually live.
+   Empty tz falls back to the device. */
+function nowParts(){
+  var d=new Date(), tz=cfg.tz||"";
+  if(!tz) return { date:iso(d), h:d.getHours(), m:d.getMinutes() };
+  try{
+    var p={};
+    new Intl.DateTimeFormat("en-GB",{
+      timeZone:tz, year:"numeric", month:"2-digit", day:"2-digit",
+      hour:"2-digit", minute:"2-digit", hourCycle:"h23"
+    }).formatToParts(d).forEach(function(x){ p[x.type]=x.value; });
+    return { date:p.year+"-"+p.month+"-"+p.day, h:(+p.hour)%24, m:+p.minute };
+  }catch(e){
+    return { date:iso(d), h:d.getHours(), m:d.getMinutes() };
+  }
+}
 function today(){
-  var n=new Date(), roll=hm(cfg.rollover)||0;
-  if(n.getHours()*60+n.getMinutes()<roll) n.setDate(n.getDate()-1);
-  return iso(n);
+  var n=nowParts(), roll=hm(cfg.rollover)||0;
+  return (n.h*60+n.m < roll) ? addDays(n.date,-1) : n.date;
 }
 function addDays(b,n){ var d=parseISO(b); d.setDate(d.getDate()+n); return iso(d); }
 function monthKey(d){ return d.slice(0,7); }
-function nowMins(){ var n=new Date(); var m=n.getHours()*60+n.getMinutes(); return m<3*60?m+1440:m; }
+function nowMins(){ var n=nowParts(), m=n.h*60+n.m; return m<3*60?m+1440:m; }
 
 /* ============ model ============ */
 function blank(d){ return { date:d, mode:"us", mood:0, plan:{}, ate:{}, done:[], tasks:[], journal:{}, notes:"", updated_at:"" }; }
@@ -741,7 +801,7 @@ function slotTime(id){ return (lib.slotTimes&&lib.slotTimes[id])||SLOT_TIME_DEFA
 /* ---- task datetimes ---- */
 function dtDate(s){ return s?s.slice(0,10):""; }
 function dtTime(s){ return s?s.slice(11,16):""; }
-function nowDT(){ var n=new Date(); return iso(n)+"T"+pad(n.getHours())+":"+pad(n.getMinutes()); }
+function nowDT(){ var n=nowParts(); return n.date+"T"+pad(n.h)+":"+pad(n.m); }
 function dtAdd(dt,mins){
   if(!dt) return "";
   var d=parseISO(dtDate(dt)), m=hm(dtTime(dt))+mins;
@@ -915,7 +975,7 @@ function journalStreak(){
   var n=0, d=today();
   for(var i=0;i<400;i++){
     var r=days[d];
-    var any=r&&r.journal&&Object.keys(r.journal).some(function(k){ return (r.journal[k]||"").trim(); });
+    var any=r&&r.journal&&Object.keys(r.journal).some(function(k){ return hasText(r.journal[k]); });
     if(!any) break;
     n++; d=addDays(d,-1);
   }
@@ -929,7 +989,7 @@ function renderWeek(){
     var blocks=lib.routines[r.mode||"us"]||[];
     rt+=blocks.length; rd+=(r.done||[]).length;
     (r.tasks||[]).forEach(function(x){ tt++; if(x.done) td++; });
-    if(r.journal&&Object.keys(r.journal).some(function(k){return (r.journal[k]||"").trim();})) jd++;
+    if(r.journal&&Object.keys(r.journal).some(function(k){ return hasText(r.journal[k]); })) jd++;
   }
   var box=$("weekBars"); box.innerHTML="";
   [["Routine blocks",rd,rt],["Tasks",td,tt],["Days journaled",jd,7]].forEach(function(p){
@@ -1140,20 +1200,199 @@ function renderRoutine(){
   });
   $("rMeta").textContent=d.done.length+"/"+blocks.length;
 }
+/* ============ rich text ============ */
+function cleanHTML(h){
+  return String(h==null?"":h)
+    .replace(/<\s*script[\s\S]*?<\s*\/\s*script\s*>/gi,"")
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,"")
+    .replace(/javascript:/gi,"");
+}
+function escHTML(s){
+  return String(s).replace(/[&<>]/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; });
+}
+/* Entries written before rich text was added are plain strings. */
+function toRich(v){
+  if(!v) return "";
+  if(/<(p|div|ul|ol|li|br|b|i|strong|em|input)\b/i.test(v)) return cleanHTML(v);
+  return escHTML(v).replace(/\n/g,"<br>");
+}
+/* Real words, ignoring markup — <br> alone is still an empty field. */
+function hasText(v){
+  if(!v) return false;
+  if(/<input|<li\b/i.test(v)) return true;
+  return String(v).replace(/<[^>]*>/g," ").replace(/&nbsp;/gi," ").trim().length > 0;
+}
+
+var RT_ICONS={
+  bold:'<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4.2 2.2h4.4a2.9 2.9 0 010 5.8H4.2zM4.2 8h5a3 3 0 010 5.9h-5z"/></svg>',
+  ul:'<svg viewBox="0 0 16 16" width="14" height="14"><g fill="currentColor"><circle cx="2.4" cy="4" r="1.15"/><circle cx="2.4" cy="8" r="1.15"/><circle cx="2.4" cy="12" r="1.15"/></g><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="6.2" y1="4" x2="14.2" y2="4"/><line x1="6.2" y1="8" x2="14.2" y2="8"/><line x1="6.2" y1="12" x2="14.2" y2="12"/></g></svg>',
+  ol:'<svg viewBox="0 0 16 16" width="14" height="14"><g fill="currentColor" font-family="monospace" font-size="5.2"><text x="0" y="5.7">1</text><text x="0" y="10.1">2</text><text x="0" y="14.5">3</text></g><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="6.4" y1="4" x2="14.2" y2="4"/><line x1="6.4" y1="8.4" x2="14.2" y2="8.4"/><line x1="6.4" y1="12.8" x2="14.2" y2="12.8"/></g></svg>',
+  cl:'<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="2.4" width="4.4" height="4.4" rx="1.2"/><rect x="1" y="9.2" width="4.4" height="4.4" rx="1.2"/><path d="M2 4.6l1 1 1.5-1.7"/><line x1="7.8" y1="4.6" x2="14.6" y2="4.6"/><line x1="7.8" y1="11.4" x2="14.6" y2="11.4"/></svg>'
+};
+
+/**
+ * A small editor supporting bold, bullets, numbers and checkboxes.
+ * set(html) is called whenever the content actually changes.
+ */
+function richField(placeholder, set, extraClass){
+  var wrap=el("div"), bar=el("div","rtbar"), ed=el("div","rt"+(extraClass?" "+extraClass:""));
+  ed.contentEditable="true";
+  ed.setAttribute("role","textbox");
+  ed.setAttribute("aria-multiline","true");
+  ed.dataset.ph=placeholder||"";
+
+  var last=null, timer=null;
+
+  function save(){
+    var h=cleanHTML(ed.innerHTML);
+    if(h===last) return false;
+    last=h; set(h); touch(state.date); return true;
+  }
+  function saveSoon(){ clearTimeout(timer); timer=setTimeout(save,600); }
+
+  function ancestor(tags){
+    var s=window.getSelection();
+    if(!s || !s.rangeCount) return null;
+    var n=s.getRangeAt(0).startContainer;
+    while(n && n!==ed){
+      if(n.nodeType===1 && tags.indexOf(n.tagName)>-1) return n;
+      n=n.parentNode;
+    }
+    return null;
+  }
+  function addBoxes(l){
+    Array.prototype.forEach.call(l.children,function(li){
+      if(li.querySelector('input[type="checkbox"]')) return;
+      var cb=document.createElement("input");
+      cb.type="checkbox"; cb.setAttribute("contenteditable","false");
+      li.insertBefore(cb,li.firstChild);
+    });
+  }
+  function stripBoxes(l){
+    Array.prototype.forEach.call(l.querySelectorAll('input[type="checkbox"]'),function(c){
+      c.parentNode.removeChild(c);
+    });
+  }
+  function toChecklist(){
+    var l=ancestor(["UL","OL"]);
+    if(l && l.tagName==="UL" && l.classList.contains("cl")){
+      stripBoxes(l); l.classList.remove("cl");
+      document.execCommand("insertUnorderedList");
+      return;
+    }
+    if(!l || l.tagName!=="UL"){ document.execCommand("insertUnorderedList"); l=ancestor(["UL"]); }
+    if(l && l.tagName==="UL"){ l.classList.add("cl"); addBoxes(l); }
+  }
+  function plainList(cmd){
+    var l=ancestor(["UL","OL"]);
+    if(l && l.classList.contains("cl")){ stripBoxes(l); l.classList.remove("cl"); }
+    document.execCommand(cmd);
+  }
+  function tidy(){
+    Array.prototype.forEach.call(ed.querySelectorAll("ul.cl"),addBoxes);
+    if(!ed.textContent.trim() && !ed.querySelector("input,li")) ed.innerHTML="";
+  }
+
+  function button(icon,label,fn){
+    var b=el("button"); b.type="button"; b.innerHTML=RT_ICONS[icon];
+    b.title=label; b.setAttribute("aria-label",label);
+    b.addEventListener("mousedown",function(e){ e.preventDefault(); });  // don't drop the selection
+    b.addEventListener("click",function(){ ed.focus(); fn(); tidy(); save(); refresh(); });
+    bar.appendChild(b);
+    return b;
+  }
+  var bB=button("bold","Bold",function(){ document.execCommand("bold"); });
+  var bU=button("ul","Bulleted list",function(){ plainList("insertUnorderedList"); });
+  var bO=button("ol","Numbered list",function(){ plainList("insertOrderedList"); });
+  var bC=button("cl","Checklist",toChecklist);
+
+  function refresh(){
+    try{
+      bB.classList.toggle("on",document.queryCommandState("bold"));
+      var l=ancestor(["UL","OL"]);
+      var chk=!!(l && l.tagName==="UL" && l.classList.contains("cl"));
+      bU.classList.toggle("on",!!(l&&l.tagName==="UL")&&!chk);
+      bO.classList.toggle("on",!!(l&&l.tagName==="OL"));
+      bC.classList.toggle("on",chk);
+    }catch(e){}
+  }
+
+  ed.addEventListener("input",function(){ tidy(); saveSoon(); refresh(); });
+  ed.addEventListener("blur",function(){ clearTimeout(timer); tidy(); save(); });
+  ed.addEventListener("keyup",refresh);
+  ed.addEventListener("mouseup",refresh);
+  ed.addEventListener("focus",refresh);
+
+  ed.addEventListener("paste",function(e){
+    e.preventDefault();
+    var t=((e.clipboardData||window.clipboardData).getData("text/plain")||"");
+    document.execCommand("insertText",false,t);
+  });
+
+  ed.addEventListener("click",function(e){
+    var t=e.target;
+    if(t && t.tagName==="INPUT" && t.type==="checkbox"){
+      if(t.checked) t.setAttribute("checked",""); else t.removeAttribute("checked");
+      save();
+    }
+  });
+
+  // Enter inside a checklist continues the list; Enter on an empty item leaves it
+  ed.addEventListener("keydown",function(e){
+    if(e.key!=="Enter"||e.shiftKey) return;
+    var li=ancestor(["LI"]);
+    if(!li || !li.parentNode.classList.contains("cl")) return;
+    e.preventDefault();
+    if(!li.textContent.trim()){
+      var l=li.parentNode;
+      stripBoxes(l); l.classList.remove("cl");
+      document.execCommand("insertUnorderedList");
+      tidy(); save(); return;
+    }
+    var nl=document.createElement("li");
+    var cb=document.createElement("input");
+    cb.type="checkbox"; cb.setAttribute("contenteditable","false");
+    nl.appendChild(cb);
+    li.parentNode.insertBefore(nl,li.nextSibling);
+    var r=document.createRange();
+    r.setStart(nl,nl.childNodes.length); r.collapse(true);
+    var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    save();
+  });
+
+  wrap.appendChild(bar); wrap.appendChild(ed);
+  return {
+    wrap:wrap, ed:ed,
+    setValue:function(html){
+      var h=cleanHTML(html||"");
+      if(h===ed.innerHTML) { last=h; return; }
+      ed.innerHTML=h; last=h;
+    }
+  };
+}
+
 function renderJournal(){
-  var d=day(state.date), box=$("journal"); box.innerHTML="";
+  var d=day(state.date), box=$("journal");
   var jb=(lib.routines[d.mode]||[]).filter(function(b){return /journal/i.test(b.label);})[0];
   $("jTime").textContent=jb?jb.start:"";
-  lib.prompts.forEach(function(q,i){
-    var wrap=el("div","jq"), id="jq"+i;
-    var lb=el("label",null,q); lb.setAttribute("for",id);
-    var ta=el("textarea","ta"); ta.id=id; ta.rows=1; ta.value=d.journal[q]||""; ta.placeholder="…";
-    var tm=null;
-    ta.addEventListener("input",function(){
-      autosize(ta); d.journal[q]=ta.value;
-      clearTimeout(tm); tm=setTimeout(function(){ touch(state.date); },600);
+
+  // Rebuild only when the questions themselves change, so a background sync
+  // can't yank the cursor out from under you mid-sentence.
+  var sig=lib.prompts.join("\u0001");
+  if(box.dataset.sig!==sig){
+    box.innerHTML=""; box.dataset.sig=sig; journalFields=[];
+    lib.prompts.forEach(function(q){
+      var wrap=el("div","jq");
+      wrap.appendChild(el("label",null,q));
+      var f=richField("…",function(h){ day(state.date).journal[q]=h; });
+      wrap.appendChild(f.wrap);
+      box.appendChild(wrap);
+      journalFields.push({ q:q, f:f });
     });
-    wrap.appendChild(lb); wrap.appendChild(ta); box.appendChild(wrap); autosize(ta);
+  }
+  journalFields.forEach(function(o){
+    if(document.activeElement===o.f.ed) return;
+    o.f.setValue(toRich(day(state.date).journal[o.q]||""));
   });
 }
 function renderAte(){
@@ -1184,11 +1423,15 @@ function renderAte(){
   });
   if(!any) box.appendChild(el("p","empty","Nothing planned. Pick a day in Calendar to plan it."));
 }
-var notesTimer=null;
+var journalFields=[], notesField=null;
 function renderNotes(){
-  var d=day(state.date), n=$("notes");
-  if(n.value!==d.notes) n.value=d.notes;
-  autosize(n);
+  if(!notesField){
+    notesField=richField("Anything else worth keeping",
+      function(h){ day(state.date).notes=h; },"tall");
+    $("notesBox").appendChild(notesField.wrap);
+  }
+  if(document.activeElement!==notesField.ed)
+    notesField.setValue(toRich(day(state.date).notes||""));
 }
 
 /* ============ CALENDAR ============ */
@@ -1568,6 +1811,16 @@ function queueSync(){
   setStatus("warn","Saved here · syncing…");
   clearTimeout(syncTimer); syncTimer=setTimeout(sync,1500);
 }
+function syncError(e){
+  var m = String((e && e.message) || e || "");
+  if(m.indexOf("bad token") > -1)   return "Secret doesn't match";
+  if(m.indexOf("Failed to fetch") > -1 || m.indexOf("NetworkError") > -1)
+                                    return "Can't reach that URL";
+  if(m.indexOf("Unexpected token") > -1 || m.indexOf("JSON") > -1)
+                                    return "URL isn't the /exec one";
+  return "Couldn't sync";
+}
+
 function post(body){
   return fetch(cfg.url,{ method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body) })
     .then(function(r){ return r.json(); });
@@ -1587,7 +1840,7 @@ function sync(){
     write("day.dirty",[]); pull();
   }).catch(function(e){
     state.syncing=false;
-    setStatus("warn","Couldn't sync · saved on this device","Retry");
+    setStatus("warn", syncError(e)+" · saved here","Retry");
     console.warn("push failed",e);
   });
 }
@@ -1608,10 +1861,10 @@ function pull(){
       write("day.lib",lib);
     }
     saveDays(); renderAll();
-    var t=new Date();
-    setStatus("ok","Synced "+pad(t.getHours())+":"+pad(t.getMinutes()));
+    var t=nowParts();
+    setStatus("ok","Synced "+pad(t.h)+":"+pad(t.m));
   }).catch(function(e){
-    setStatus("warn","Couldn't reach the sheet","Retry");
+    setStatus("warn", syncError(e), "Retry");
     console.warn("pull failed",e);
   });
 }
@@ -1765,6 +2018,7 @@ function renderReview(){
 function openSheet(){
   $("fUrl").value=cfg.url; $("fToken").value=cfg.token; $("fRoll").value=cfg.rollover;
   $("fName").value=cfg.name||""; $("fMantra").value=cfg.mantra||"";
+  $("fTz").value=(cfg.tz===undefined?DEFAULTS.tz:cfg.tz);
   $("sheet").classList.add("open"); $("fUrl").focus();
 }
 function closeSheet(){ $("sheet").classList.remove("open"); }
@@ -1779,6 +2033,7 @@ $("sheet").addEventListener("click",function(e){ if(e.target===$("sheet")) close
 $("saveBtn").addEventListener("click",function(){
   cfg.url=$("fUrl").value.trim(); cfg.token=$("fToken").value.trim();
   cfg.rollover=$("fRoll").value||DEFAULTS.rollover;
+  cfg.tz=$("fTz").value;
   cfg.name=$("fName").value.trim()||DEFAULTS.name;
   cfg.mantra=$("fMantra").value.trim();
   saveCfg(); closeSheet(); state.date=today(); renderAll();
@@ -1839,10 +2094,6 @@ $("addTaskT").addEventListener("keydown",function(e){ if(e.key==="Enter") addTod
 $("addTaskTime").addEventListener("keydown",function(e){ if(e.key==="Enter") addTodayTask(); });
 $("addTaskEnd").addEventListener("keydown",function(e){ if(e.key==="Enter") addTodayTask(); });
 
-$("notes").addEventListener("input",function(e){
-  autosize(e.target); day(state.date).notes=e.target.value;
-  clearTimeout(notesTimer); notesTimer=setTimeout(function(){ touch(state.date); },600);
-});
 $("addBlockBtn").addEventListener("click",addBlock);
 $("addBlock").addEventListener("keydown",function(e){ if(e.key==="Enter") addBlock(); });
 function addBlock(){
@@ -1859,7 +2110,8 @@ function addPrompt(){
 }
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"){ closeSheet(); closeNav(); }
-  if(/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  var ae=document.activeElement;
+  if(ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return;
   if(e.key==="ArrowLeft"){ state.date=addDays(state.date,-1); if(state.view==="calendar") state.calMonth=monthKey(state.date); renderAll(); }
   if(e.key==="ArrowRight"){ state.date=addDays(state.date,1); if(state.view==="calendar") state.calMonth=monthKey(state.date); renderAll(); }
 });
