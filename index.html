@@ -432,6 +432,48 @@ button{font-family:inherit}
 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:400px){:root{--pad:15px}.dnum{font-size:29px}.ri .t{width:42px}.rl:before{left:49px}}
+
+/* monthly planner */
+.plmeta{font-family:var(--mono);font-size:10px;color:var(--faint)}
+.plrow{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--edge)}
+.plrow:last-child{border-bottom:0}
+.plrow .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.plrow .grow input{background:none;border:0;color:var(--text);font:inherit;font-size:14.5px;padding:2px 0;width:100%}
+.plrow .grow input.sub{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.plrow .grow input:focus{outline:none}
+.plrow .chk{margin-top:0}
+.chk.done{background:var(--jade);border-color:var(--jade)}
+.chk.done svg{opacity:1}
+.plrow .kill{background:none;border:0;color:var(--faint);cursor:pointer;font-family:var(--mono);font-size:15px;padding:2px 5px;flex:none}
+.plrow .kill:hover{color:var(--text)}
+.plrow input[type=date]{background:var(--surf);border:1px solid var(--edge);border-radius:8px;color:var(--muted);
+  font-family:var(--mono);font-size:11px;padding:5px 7px;flex:none}
+.pill{flex:none;border:1px solid var(--line);background:var(--page);color:var(--muted);border-radius:999px;
+  padding:4px 11px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.pill.go{background:var(--gold-soft);border-color:#EBDCBC;color:var(--gold)}
+.pill.ok{background:var(--jade);border-color:var(--jade);color:#fff;font-weight:500}
+.pill.off{opacity:.55;text-decoration:line-through}
+.tgt{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tgt label{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--faint)}
+.num{background:var(--surf);border:1px solid var(--edge);border-radius:9px;color:var(--text);
+  font-family:var(--mono);font-size:13px;padding:7px 9px;width:92px;text-align:right}
+.num:focus{outline:none;border-color:var(--line)}
+.num.wide{width:124px}
+.mrow{display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid var(--edge)}
+.mrow:last-of-type{border-bottom:0}
+.mrow .mn{flex:1;min-width:0;background:none;border:0;color:var(--text);font:inherit;font-size:14.5px;padding:3px 0}
+.mrow .mn:focus{outline:none}
+.mrow .num{width:84px;padding:6px 8px;font-size:12.5px}
+.mhead{display:flex;gap:7px;padding-bottom:6px}
+.mhead .sp{flex:1}
+.mhead span.h{width:84px;text-align:right;font-family:var(--mono);font-size:9px;letter-spacing:.11em;
+  text-transform:uppercase;color:var(--faint)}
+.mhead .gap{width:25px;flex:none}
+.msum{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:14px;
+  padding-top:13px;border-top:1px solid var(--line)}
+.msum .lab{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--faint)}
+.msum .val{font-family:var(--display);font-size:24px;font-weight:300;line-height:1}
+.msum .val.over{color:#9A3B3B}
 </style>
 </head>
 <body>
@@ -447,6 +489,7 @@ button{font-family:inherit}
   <button class="nl" data-v="home" aria-current="page">Home</button>
   <button class="nl" data-v="today">Today</button>
   <button class="nl" data-v="calendar">Calendar</button>
+  <button class="nl" data-v="planner">Planner</button>
   <button class="nl" data-v="review">Review</button>
   <button class="nl" data-v="library">Library</button>
   <div class="navfoot">
@@ -575,6 +618,100 @@ button{font-family:inherit}
       <div class="dg" id="dayGrid"></div>
     </div>
     <div class="daypanel" id="dayPanel"></div>
+  </div>
+
+  <!-- ============ PLANNER ============ -->
+  <div class="view" id="v-planner">
+    <div class="calnav">
+      <span class="mlab" id="plLab"></span>
+      <div class="grp">
+        <button id="plPrev" title="Previous month">‹</button>
+        <button id="plNow" class="jump" style="width:auto;padding:0 9px">This month</button>
+        <button id="plNext" title="Next month">›</button>
+      </div>
+    </div>
+    <p class="prompt">What this month is for.</p>
+    <div class="tiles" id="plTiles"></div>
+
+    <section class="sec">
+      <div class="sec-head"><h2>Books</h2><div class="rule"></div><span class="meta" id="plBooksMeta"></span></div>
+      <div id="plBooks"></div>
+      <div class="lib-add">
+        <input id="addBook" placeholder="Add a book — title">
+        <button class="btn" id="addBookBtn">Add</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><h2>Professional projects</h2><div class="rule"></div><span class="meta" id="plProjMeta"></span></div>
+      <div id="plProj"></div>
+      <div class="lib-add">
+        <input id="addProj" placeholder="Add a project">
+        <button class="btn" id="addProjBtn">Add</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><h2>Podcasts — finance &amp; economics</h2><div class="rule"></div><span class="meta" id="plPodMeta"></span></div>
+      <div class="tgt">
+        <label for="plPodTgt">Target this month</label>
+        <input id="plPodTgt" class="num" type="number" min="0" step="1" inputmode="numeric">
+      </div>
+      <div id="plPods"></div>
+      <div class="lib-add">
+        <input id="addPod" placeholder="Add a podcast or episode">
+        <button class="btn" id="addPodBtn">Add</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><h2>Photoshoots</h2><div class="rule"></div><span class="meta" id="plShootMeta"></span></div>
+      <div class="tgt">
+        <label for="plShootTgt">Target this month</label>
+        <input id="plShootTgt" class="num" type="number" min="0" step="1" inputmode="numeric">
+      </div>
+      <div id="plShoots"></div>
+      <div class="lib-add">
+        <input id="addShoot" placeholder="Add a shoot — the concept">
+        <button class="btn" id="addShootBtn">Add</button>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><h2>Gym</h2><div class="rule"></div><span class="meta" id="plGymMeta"></span></div>
+      <div class="hero" id="plGymHero"></div>
+      <div class="tgt">
+        <label for="plGymTgt">Sessions target</label>
+        <input id="plGymTgt" class="num" type="number" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="tgt">
+        <label for="plWStart">Weight start</label>
+        <input id="plWStart" class="num" type="number" step="0.1" inputmode="decimal">
+        <label for="plWNow">Now</label>
+        <input id="plWNow" class="num" type="number" step="0.1" inputmode="decimal">
+        <label for="plWTgt">Target</label>
+        <input id="plWTgt" class="num" type="number" step="0.1" inputmode="decimal">
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><h2>Money</h2><div class="rule"></div><span class="meta" id="plMoneyMeta"></span></div>
+      <div class="tgt">
+        <label for="plIncome">Income</label>
+        <input id="plIncome" class="num wide" type="number" step="1" inputmode="numeric">
+        <label for="plSaveTgt">Save target</label>
+        <input id="plSaveTgt" class="num wide" type="number" step="1" inputmode="numeric">
+        <label for="plSaveAct">Saved</label>
+        <input id="plSaveAct" class="num wide" type="number" step="1" inputmode="numeric">
+      </div>
+      <div class="mhead"><span class="sp"></span><span class="h">Planned</span><span class="h">Actual</span><span class="gap"></span></div>
+      <div id="plCats"></div>
+      <div class="lib-add">
+        <input id="addCat" placeholder="Add a spend category — e.g. Rent">
+        <button class="btn" id="addCatBtn">Add</button>
+      </div>
+      <div id="plMoneySum"></div>
+    </section>
   </div>
 
   <!-- ============ REVIEW ============ -->
@@ -744,10 +881,12 @@ var lib=read("day.lib",null)||{
   updated_at:new Date().toISOString()
 };
 var days=read("day.days",{});
-var state={ view:"home", date:"", calMonth:"", calMode:"month", revRange:7, libMode:"us", syncing:false };
+var months=read("day.months",{});
+var state={ view:"home", date:"", calMonth:"", calMode:"month", revRange:7, libMode:"us", plMonth:"", syncing:false };
 
 function saveCfg(){ write("day.cfg",cfg); }
 function saveDays(){ write("day.days",days); }
+function saveMonths(){ write("day.months",months); }
 function saveLib(){ lib.updated_at=new Date().toISOString(); write("day.lib",lib); markDirty("__lib__"); }
 
 /* ============ dates ============ */
@@ -1778,14 +1917,233 @@ function sortBlocks(){
   });
 }
 
+/* ============ monthly planner ============ */
+var PLAN_TARGETS={ podcasts:4, shoots:4, gym:20 };
+function uid(p){ return p+Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+function blankMonth(k){
+  return { month:k, books:[], projects:[], podcasts:[], shoots:[],
+           gym:{ target:PLAN_TARGETS.gym, wStart:"", wNow:"", wTarget:"" },
+           money:{ income:"", saveTarget:"", saveActual:"", cats:[] },
+           podTarget:PLAN_TARGETS.podcasts, shootTarget:PLAN_TARGETS.shoots,
+           updated_at:"" };
+}
+function month(k){
+  if(!months[k]) months[k]=blankMonth(k);
+  var m=months[k];
+  m.books=m.books||[]; m.projects=m.projects||[]; m.podcasts=m.podcasts||[]; m.shoots=m.shoots||[];
+  m.gym=m.gym||{}; if(m.gym.target===undefined) m.gym.target=PLAN_TARGETS.gym;
+  m.money=m.money||{}; m.money.cats=m.money.cats||[];
+  if(m.podTarget===undefined)   m.podTarget=PLAN_TARGETS.podcasts;
+  if(m.shootTarget===undefined) m.shootTarget=PLAN_TARGETS.shoots;
+  return m;
+}
+function touchMonth(k){
+  month(k).updated_at=new Date().toISOString();
+  saveMonths(); markDirty("__month__:"+k);
+}
+function monthLabel(k){
+  var d=new Date(+k.slice(0,4),+k.slice(5,7)-1,1);
+  return d.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+}
+function stepMonth(k,dir){
+  return iso(new Date(+k.slice(0,4),+k.slice(5,7)-1+dir,1)).slice(0,7);
+}
+function num(v){ var n=parseFloat(String(v==null?"":v).replace(/[^0-9.\-]/g,"")); return isFinite(n)?n:0; }
+function money(n){
+  var neg=n<0; n=Math.round(Math.abs(n));
+  return (neg?"-":"")+"\u20B9"+n.toLocaleString("en-IN");
+}
+/* Sessions are not logged twice: this counts the days you already ticked the
+   Gym block on the routine, whichever mode that day was in. */
+function gymSessions(k){
+  var n=0, last=new Date(+k.slice(0,4),+k.slice(5,7),0).getDate();
+  for(var i=1;i<=last;i++){
+    var d=days[k+"-"+pad(i)]; if(!d) continue;
+    var blocks=lib.routines[d.mode||"us"]||[], done=d.done||[];
+    for(var j=0;j<blocks.length;j++){
+      if(/gym/i.test(blocks[j].label||"")&&done.indexOf(blocks[j].id)>-1){ n++; break; }
+    }
+  }
+  return n;
+}
+function plTile(v,k,ratio){
+  var t=el("div","tile");
+  t.appendChild(el("div","v",v));
+  t.appendChild(el("div","k",k));
+  var b=el("div","bar"), i=el("i");
+  i.style.width=Math.max(0,Math.min(1,ratio||0))*100+"%";
+  b.appendChild(i); t.appendChild(b);
+  return t;
+}
+/* One editable text line + optional second line, with a remove button. */
+function plRow(opts){
+  var row=el("div","plrow");
+  if(opts.lead) row.appendChild(opts.lead);
+  var grow=el("div","grow");
+  var t=el("input"); t.type="text"; t.value=opts.title||""; t.placeholder=opts.titlePh||"";
+  t.addEventListener("input",function(){ opts.onTitle(t.value); });
+  grow.appendChild(t);
+  if(opts.sub!==undefined){
+    var sb=el("input","sub"); sb.type="text"; sb.value=opts.sub||""; sb.placeholder=opts.subPh||"";
+    sb.addEventListener("input",function(){ opts.onSub(sb.value); });
+    grow.appendChild(sb);
+  }
+  row.appendChild(grow);
+  if(opts.tail) row.appendChild(opts.tail);
+  var k=el("button","kill","\u00D7"); k.title="Remove";
+  k.addEventListener("click",opts.onKill);
+  row.appendChild(k);
+  return row;
+}
+function cycleBtn(states,cur,onPick){
+  var i=0; for(var j=0;j<states.length;j++) if(states[j].v===cur) i=j;
+  var st=states[i];
+  var b=el("button","pill"+(st.cls?" "+st.cls:""),st.label);
+  b.title="Click to change";
+  b.addEventListener("click",function(){ onPick(states[(i+1)%states.length].v); });
+  return b;
+}
+var BOOK_STATES=[ {v:"queued",label:"Queued"}, {v:"reading",label:"Reading",cls:"go"}, {v:"done",label:"Done",cls:"ok"} ];
+var PROJ_STATES=[ {v:"planned",label:"Planned"}, {v:"active",label:"Active",cls:"go"},
+                  {v:"shipped",label:"Shipped",cls:"ok"}, {v:"dropped",label:"Dropped",cls:"off"} ];
+
+function renderPlanner(){
+  var k=state.plMonth||monthKey(today()), m=month(k);
+  $("plLab").textContent=monthLabel(k);
+
+  /* --- books --- */
+  var bd=m.books.filter(function(b){return b.status==="done";}).length;
+  var bb=$("plBooks"); bb.innerHTML="";
+  if(!m.books.length) bb.appendChild(el("p","empty","No books yet. Add the first below."));
+  m.books.forEach(function(b){
+    bb.appendChild(plRow({
+      title:b.title, titlePh:"Title", sub:b.author, subPh:"Author \u00b7 optional",
+      onTitle:function(v){ b.title=v; touchMonth(k); },
+      onSub:function(v){ b.author=v; touchMonth(k); },
+      tail:cycleBtn(BOOK_STATES,b.status||"queued",function(v){ b.status=v; touchMonth(k); renderPlanner(); }),
+      onKill:function(){ m.books=m.books.filter(function(o){return o.id!==b.id;}); touchMonth(k); renderPlanner(); }
+    }));
+  });
+  $("plBooksMeta").textContent=m.books.length?bd+" of "+m.books.length+" finished":"";
+
+  /* --- projects --- */
+  var ps=$("plProj"); ps.innerHTML="";
+  var shipped=m.projects.filter(function(p){return p.status==="shipped";}).length;
+  var live=m.projects.filter(function(p){return p.status!=="dropped";}).length;
+  if(!m.projects.length) ps.appendChild(el("p","empty","Nothing planned yet."));
+  m.projects.forEach(function(p){
+    ps.appendChild(plRow({
+      title:p.name, titlePh:"Project", sub:p.note, subPh:"What done looks like",
+      onTitle:function(v){ p.name=v; touchMonth(k); },
+      onSub:function(v){ p.note=v; touchMonth(k); },
+      tail:cycleBtn(PROJ_STATES,p.status||"planned",function(v){ p.status=v; touchMonth(k); renderPlanner(); }),
+      onKill:function(){ m.projects=m.projects.filter(function(o){return o.id!==p.id;}); touchMonth(k); renderPlanner(); }
+    }));
+  });
+  $("plProjMeta").textContent=live?shipped+" of "+live+" shipped":"";
+
+  /* --- podcasts --- */
+  $("plPodTgt").value=m.podTarget;
+  var pod=$("plPods"); pod.innerHTML="";
+  var podDone=m.podcasts.filter(function(x){return x.done;}).length;
+  if(!m.podcasts.length) pod.appendChild(el("p","empty","Pick "+m.podTarget+" to listen to this month."));
+  m.podcasts.forEach(function(x){
+    var c=el("button","chk"+(x.done?" done":"")); c.innerHTML=tick(); c.title="Mark listened";
+    c.addEventListener("click",function(){ x.done=!x.done; touchMonth(k); renderPlanner(); });
+    pod.appendChild(plRow({
+      lead:c, title:x.title, titlePh:"Episode or series", sub:x.show, subPh:"Show \u00b7 optional",
+      onTitle:function(v){ x.title=v; touchMonth(k); },
+      onSub:function(v){ x.show=v; touchMonth(k); },
+      onKill:function(){ m.podcasts=m.podcasts.filter(function(o){return o.id!==x.id;}); touchMonth(k); renderPlanner(); }
+    }));
+  });
+  $("plPodMeta").textContent=podDone+" of "+m.podTarget;
+
+  /* --- photoshoots --- */
+  $("plShootTgt").value=m.shootTarget;
+  var sh=$("plShoots"); sh.innerHTML="";
+  var shDone=m.shoots.filter(function(x){return x.done;}).length;
+  if(!m.shoots.length) sh.appendChild(el("p","empty","Plan "+m.shootTarget+" shoots this month."));
+  m.shoots.forEach(function(x){
+    var c=el("button","chk"+(x.done?" done":"")); c.innerHTML=tick(); c.title="Mark shot";
+    c.addEventListener("click",function(){ x.done=!x.done; touchMonth(k); renderPlanner(); });
+    var dt=el("input"); dt.type="date"; dt.value=x.date||""; dt.title="Planned date";
+    dt.addEventListener("change",function(){ x.date=dt.value; touchMonth(k); });
+    sh.appendChild(plRow({
+      lead:c, title:x.title, titlePh:"Concept", sub:x.where, subPh:"Location \u00b7 optional",
+      onTitle:function(v){ x.title=v; touchMonth(k); },
+      onSub:function(v){ x.where=v; touchMonth(k); },
+      tail:dt,
+      onKill:function(){ m.shoots=m.shoots.filter(function(o){return o.id!==x.id;}); touchMonth(k); renderPlanner(); }
+    }));
+  });
+  $("plShootMeta").textContent=shDone+" of "+m.shootTarget;
+
+  /* --- gym --- */
+  var gs=gymSessions(k), gt=num(m.gym.target)||0;
+  var gh=$("plGymHero"); gh.innerHTML="";
+  gh.appendChild(el("div","eyebrow","Sessions logged"));
+  gh.appendChild(el("div","big",gs+(gt?" of "+gt:"")));
+  var wNow=num(m.gym.wNow), wTgt=num(m.gym.wTarget);
+  gh.appendChild(el("div","sub", gt&&gs>=gt ? "Target met."
+    : gt ? (gt-gs)+" to go \u00b7 counted from your Gym ticks"
+         : "Counted from the days you ticked Gym"));
+  $("plGymTgt").value=m.gym.target;
+  $("plWStart").value=m.gym.wStart; $("plWNow").value=m.gym.wNow; $("plWTgt").value=m.gym.wTarget;
+  $("plGymMeta").textContent = (wNow&&wTgt) ? (Math.round((wNow-wTgt)*10)/10)+" kg from target" : "";
+
+  /* --- money --- */
+  var mo=m.money, inc=num(mo.income), sTgt=num(mo.saveTarget), sAct=num(mo.saveActual);
+  $("plIncome").value=mo.income; $("plSaveTgt").value=mo.saveTarget; $("plSaveAct").value=mo.saveActual;
+  var cb=$("plCats"); cb.innerHTML="";
+  var planned=0, actual=0;
+  if(!mo.cats.length) cb.appendChild(el("p","empty","No categories yet. Add one below."));
+  mo.cats.forEach(function(c){
+    planned+=num(c.planned); actual+=num(c.actual);
+    var row=el("div","mrow");
+    var nm=el("input","mn"); nm.type="text"; nm.value=c.name||""; nm.placeholder="Category";
+    nm.addEventListener("input",function(){ c.name=nm.value; touchMonth(k); });
+    var pl=el("input","num"); pl.type="number"; pl.step="1"; pl.inputMode="numeric";
+    pl.value=c.planned||""; pl.placeholder="0"; pl.title="Planned";
+    pl.addEventListener("input",function(){ c.planned=pl.value; touchMonth(k); renderPlanner(); });
+    var ac=el("input","num"); ac.type="number"; ac.step="1"; ac.inputMode="numeric";
+    ac.value=c.actual||""; ac.placeholder="0"; ac.title="Actual";
+    ac.addEventListener("input",function(){ c.actual=ac.value; touchMonth(k); renderPlanner(); });
+    var kb=el("button","kill","\u00D7"); kb.title="Remove";
+    kb.addEventListener("click",function(){
+      mo.cats=mo.cats.filter(function(o){return o.id!==c.id;}); touchMonth(k); renderPlanner();
+    });
+    row.appendChild(nm); row.appendChild(pl); row.appendChild(ac); row.appendChild(kb);
+    cb.appendChild(row);
+  });
+  var left=inc-sTgt-actual;
+  var sum=$("plMoneySum"); sum.innerHTML="";
+  var r=el("div","msum");
+  r.appendChild(el("span","lab","Left to spend"));
+  var v=el("span","val"+(left<0?" over":""),inc?money(left):"\u2014");
+  r.appendChild(v); sum.appendChild(r);
+  $("plMoneyMeta").textContent = planned||actual
+    ? money(actual)+" spent of "+money(planned)+" planned" : "";
+
+  /* --- tiles --- */
+  var t=$("plTiles"); t.innerHTML="";
+  t.appendChild(plTile(bd+"/"+(m.books.length||0),"Books read", m.books.length?bd/m.books.length:0));
+  t.appendChild(plTile(shipped+"/"+(live||0),"Projects shipped", live?shipped/live:0));
+  t.appendChild(plTile(podDone+"/"+m.podTarget,"Podcasts", m.podTarget?podDone/m.podTarget:0));
+  t.appendChild(plTile(shDone+"/"+m.shootTarget,"Shoots", m.shootTarget?shDone/m.shootTarget:0));
+  t.appendChild(plTile(gs+"/"+(gt||0),"Gym sessions", gt?gs/gt:0));
+  t.appendChild(plTile(sAct||sTgt?money(sAct):"\u2014","Saved", sTgt?sAct/sTgt:0));
+}
+
 /* ============ views ============ */
 function setView(v){
   state.view=v;
   Array.prototype.forEach.call(document.querySelectorAll(".nl[data-v]"),function(t){
     if(t.dataset.v===v) t.setAttribute("aria-current","page"); else t.removeAttribute("aria-current");
   });
-  ["home","today","calendar","review","library"].forEach(function(k){ $("v-"+k).classList.toggle("on",k===v); });
+  ["home","today","calendar","planner","review","library"].forEach(function(k){ $("v-"+k).classList.toggle("on",k===v); });
   if(v==="calendar" && monthKey(state.date)!==state.calMonth) state.calMonth=monthKey(state.date);
+  if(v==="planner" && !state.plMonth) state.plMonth=monthKey(today());
   renderAll();
 }
 function renderAll(){
@@ -1793,6 +2151,7 @@ function renderAll(){
   if(state.view==="home") renderHome();
   else if(state.view==="today"){ renderPrompt(); renderMood(); renderTasks(); renderRoutine(); renderJournal(); renderAte(); renderNotes(); }
   else if(state.view==="calendar") renderCalendar();
+  else if(state.view==="planner") renderPlanner();
   else if(state.view==="review") renderReview();
   else renderLibrary();
 }
@@ -1831,9 +2190,12 @@ function sync(){
   var q=read("day.dirty",[]);
   if(!q.length){ pull(); return; }
   state.syncing=true;
+  var isMonth=function(k){ return k.indexOf("__month__:")===0; };
   var payload={ token:cfg.token, action:"save",
-    days:q.filter(function(k){return k!=="__lib__";}).map(function(k){return days[k];}).filter(Boolean) };
+    days:q.filter(function(k){return k!=="__lib__"&&!isMonth(k);}).map(function(k){return days[k];}).filter(Boolean) };
   if(q.indexOf("__lib__")>-1) payload.lib=lib;
+  var mq=q.filter(isMonth).map(function(k){ return months[k.slice(10)]; }).filter(Boolean);
+  if(mq.length) payload.months=mq;
   post(payload).then(function(res){
     state.syncing=false;
     if(!res||!res.ok) throw new Error(res&&res.error||"rejected");
@@ -1860,6 +2222,13 @@ function pull(){
       lib=res.lib; lib.foods=lib.foods||[]; lib.routines=lib.routines||{}; lib.prompts=lib.prompts||[];
       write("day.lib",lib);
     }
+    (res.months||[]).forEach(function(srv){
+      if(!srv||!srv.month) return;
+      if(dirty.indexOf("__month__:"+srv.month)>-1) return;
+      var loc=months[srv.month];
+      if(!loc||(srv.updated_at||"")>=(loc.updated_at||"")) months[srv.month]=srv;
+    });
+    saveMonths();
     saveDays(); renderAll();
     var t=nowParts();
     setStatus("ok","Synced "+pad(t.h)+":"+pad(t.m));
@@ -2108,10 +2477,55 @@ function addPrompt(){
   var v=$("addPrompt").value.trim(); if(!v) return;
   lib.prompts.push(v); $("addPrompt").value=""; saveLib(); renderLibrary();
 }
+/* ============ planner wiring ============ */
+$("plPrev").addEventListener("click",function(){ state.plMonth=stepMonth(state.plMonth,-1); renderPlanner(); });
+$("plNext").addEventListener("click",function(){ state.plMonth=stepMonth(state.plMonth,1);  renderPlanner(); });
+$("plNow").addEventListener("click",function(){ state.plMonth=monthKey(today()); renderPlanner(); });
+
+function plAdd(inputId,make,after){
+  var i=$(inputId);
+  function go(){
+    var v=i.value.trim(); if(!v) return;
+    var k=state.plMonth, m=month(k);
+    make(m,v); i.value=""; touchMonth(k); renderPlanner();
+    if(after) after();
+    $(inputId).focus();
+  }
+  $(inputId+"Btn").addEventListener("click",go);
+  i.addEventListener("keydown",function(e){ if(e.key==="Enter") go(); });
+}
+plAdd("addBook", function(m,v){ m.books.push({ id:uid("bk"), title:v, author:"", status:"queued" }); });
+plAdd("addProj", function(m,v){ m.projects.push({ id:uid("pj"), name:v, note:"", status:"planned" }); });
+plAdd("addPod",  function(m,v){ m.podcasts.push({ id:uid("pc"), title:v, show:"", done:false }); });
+plAdd("addShoot",function(m,v){ m.shoots.push({ id:uid("ps"), title:v, where:"", date:"", done:false }); });
+plAdd("addCat",  function(m,v){ m.money.cats.push({ id:uid("mc"), name:v, planned:"", actual:"" }); });
+
+/* Number fields write straight through; re-render only where a total depends on it. */
+function plNum(id,set,redraw){
+  $(id).addEventListener("input",function(){
+    var k=state.plMonth; set(month(k),$(id).value); touchMonth(k);
+    if(redraw) renderPlanner();
+  });
+}
+plNum("plPodTgt",   function(m,v){ m.podTarget=v===""?0:num(v); }, true);
+plNum("plShootTgt", function(m,v){ m.shootTarget=v===""?0:num(v); }, true);
+plNum("plGymTgt",   function(m,v){ m.gym.target=v===""?0:num(v); }, true);
+plNum("plWStart",   function(m,v){ m.gym.wStart=v; });
+plNum("plWNow",     function(m,v){ m.gym.wNow=v; },   true);
+plNum("plWTgt",     function(m,v){ m.gym.wTarget=v; },true);
+plNum("plIncome",   function(m,v){ m.money.income=v; },     true);
+plNum("plSaveTgt",  function(m,v){ m.money.saveTarget=v; }, true);
+plNum("plSaveAct",  function(m,v){ m.money.saveActual=v; }, true);
+
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape"){ closeSheet(); closeNav(); }
   var ae=document.activeElement;
   if(ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable)) return;
+  if(state.view==="planner"){
+    if(e.key==="ArrowLeft"){  state.plMonth=stepMonth(state.plMonth,-1); renderPlanner(); }
+    if(e.key==="ArrowRight"){ state.plMonth=stepMonth(state.plMonth,1);  renderPlanner(); }
+    return;
+  }
   if(e.key==="ArrowLeft"){ state.date=addDays(state.date,-1); if(state.view==="calendar") state.calMonth=monthKey(state.date); renderAll(); }
   if(e.key==="ArrowRight"){ state.date=addDays(state.date,1); if(state.view==="calendar") state.calMonth=monthKey(state.date); renderAll(); }
 });
@@ -2124,6 +2538,7 @@ setInterval(function(){ renderRibbon(); if(state.view==="home") renderHome(); if
 /* ============ boot ============ */
 state.date=today();
 state.calMonth=monthKey(state.date);
+state.plMonth=monthKey(state.date);
 setView("home");
 if(configured()){ setStatus("warn","Connecting…"); sync(); }
 else setStatus("","Not connected","Set up sync");
