@@ -459,6 +459,42 @@ button{font-family:inherit}
   font-family:var(--mono);font-size:13px;padding:7px 9px;width:92px;text-align:right}
 .num:focus{outline:none;border-color:var(--line)}
 .num.wide{width:124px}
+.pj{border-bottom:1px solid var(--edge)}
+.pj:last-child{border-bottom:0}
+.pj .plrow{border-bottom:0}
+.pj .edit{flex:none;background:none;border:0;color:var(--faint);cursor:pointer;font-size:15px;padding:2px 6px;line-height:1}
+.pj .edit:hover{color:var(--text)}
+.pj.open .edit{color:var(--text)}
+.pgline{display:flex;align-items:center;gap:10px;padding:0 0 10px 0}
+.pgline .bar{flex:1;margin-top:0}
+.pgline .pc{font-family:var(--mono);font-size:9.5px;letter-spacing:.09em;color:var(--faint);flex:none}
+.plan{background:var(--surf);border:1px solid var(--edge);border-radius:12px;padding:13px 14px;margin:0 0 13px}
+.plan h4{font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--faint);margin-bottom:9px}
+.stp{display:flex;align-items:center;gap:9px;padding:6px 0}
+.stp+.stp{border-top:1px solid var(--edge)}
+.stp .chk{margin-top:0}
+.stp .txt{flex:1;min-width:0;background:none;border:0;color:var(--text);font:inherit;font-size:14px;padding:3px 0}
+.stp .txt:focus{outline:none}
+.stp.is-done .txt{color:var(--faint);text-decoration:line-through;text-decoration-color:var(--line)}
+.stp input[type=date]{background:var(--page);border:1px solid var(--edge);border-radius:8px;color:var(--muted);
+  font-family:var(--mono);font-size:10.5px;padding:5px 7px;flex:none}
+.stp .kill{background:none;border:0;color:var(--faint);cursor:pointer;font-family:var(--mono);font-size:15px;
+  padding:2px 4px;flex:none}
+.stp .kill:hover{color:var(--text)}
+.stp.recov{padding-left:16px;position:relative}
+.stp.recov::before{content:"";position:absolute;left:5px;top:50%;width:7px;height:1px;background:var(--line)}
+.stp.recov .rlab{font-family:var(--mono);font-size:8.5px;letter-spacing:.11em;text-transform:uppercase;
+  color:var(--gold);flex:none}
+.fixrow{display:flex;justify-content:flex-end;padding:2px 0 6px}
+.fixbtn{background:var(--gold-soft);border:1px solid #EBDCBC;color:var(--gold);border-radius:9px;
+  padding:5px 11px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.fixbtn:hover{filter:brightness(.97)}
+.stepadd{display:flex;gap:7px;margin-top:9px}
+.stepadd input[type=text]{flex:1;background:var(--page);border:1px solid var(--edge);border-radius:9px;
+  color:var(--text);font:inherit;font-size:13.5px;padding:8px 11px}
+.stepadd input[type=text]:focus{outline:none;border-color:var(--line)}
+.stepadd .btn{padding:8px 13px;font-size:13px}
 .mrow{display:flex;align-items:center;gap:7px;padding:7px 0;border-bottom:1px solid var(--edge)}
 .mrow:last-of-type{border-bottom:0}
 .mrow .mn{flex:1;min-width:0;background:none;border:0;color:var(--text);font:inherit;font-size:14.5px;padding:3px 0}
@@ -1931,6 +1967,7 @@ function month(k){
   if(!months[k]) months[k]=blankMonth(k);
   var m=months[k];
   m.books=m.books||[]; m.projects=m.projects||[]; m.podcasts=m.podcasts||[]; m.shoots=m.shoots||[];
+  m.projects.forEach(function(p){ p.steps=p.steps||[]; });
   m.gym=m.gym||{}; if(m.gym.target===undefined) m.gym.target=PLAN_TARGETS.gym;
   m.money=m.money||{}; m.money.cats=m.money.cats||[];
   if(m.podTarget===undefined)   m.podTarget=PLAN_TARGETS.podcasts;
@@ -2003,9 +2040,117 @@ function cycleBtn(states,cur,onPick){
   b.addEventListener("click",function(){ onPick(states[(i+1)%states.length].v); });
   return b;
 }
+var openPlan=null;
+/* A step is breached when its date has passed and it still isn't done. That is
+   the moment the plan needs a second move, not the moment the month ends. */
+function stepState(x){
+  if(x.done) return "done";
+  if(x.due && x.due < today()) return "missed";
+  return "open";
+}
+function planStats(p){
+  var st=p.steps||[], done=0, missed=0;
+  st.forEach(function(x){
+    if(x.done) done++;
+    else if(stepState(x)==="missed") missed++;
+  });
+  return { total:st.length, done:done, missed:missed,
+           pct: st.length ? done/st.length : 0 };
+}
+/* Top-level steps in order, each trailed by the recovery steps that hang off it. */
+function planOrder(p){
+  var st=p.steps||[], out=[];
+  st.forEach(function(x){
+    if(x.parent) return;
+    out.push(x);
+    st.forEach(function(y){ if(y.parent===x.id) out.push(y); });
+  });
+  st.forEach(function(y){
+    if(y.parent && out.indexOf(y)===-1) out.push(y);   // orphaned by a deleted parent
+  });
+  return out;
+}
+function hasRecovery(p,x){
+  return (p.steps||[]).some(function(y){ return y.parent===x.id; });
+}
 var BOOK_STATES=[ {v:"queued",label:"Queued"}, {v:"reading",label:"Reading",cls:"go"}, {v:"done",label:"Done",cls:"ok"} ];
 var PROJ_STATES=[ {v:"planned",label:"Planned"}, {v:"active",label:"Active",cls:"go"},
                   {v:"shipped",label:"Shipped",cls:"ok"}, {v:"dropped",label:"Dropped",cls:"off"} ];
+
+/* The plan for one project: the steps, and the second move a breached step earns. */
+function planEditor(m,p,k){
+  var box=el("div","plan");
+  box.appendChild(el("h4","How this gets done"));
+  if(!p.steps.length) box.appendChild(el("p","empty","No steps yet. Write the first one below."));
+
+  planOrder(p).forEach(function(x){
+    var stt=stepState(x);
+    var row=el("div","stp"+(x.done?" is-done":"")+(x.parent?" recov":""));
+
+    var c=el("button","chk"+(x.done?" done":"")); c.innerHTML=tick();
+    c.title=x.done?"Reopen":"Mark done";
+    c.setAttribute("aria-pressed",x.done?"true":"false");
+    c.addEventListener("click",function(){
+      x.done=!x.done; x.doneAt=x.done?new Date().toISOString():"";
+      touchMonth(k); renderPlanner();
+    });
+    row.appendChild(c);
+    if(x.parent) row.appendChild(el("span","rlab","Recovery"));
+
+    var t=el("input","txt"); t.type="text"; t.value=x.text||"";
+    t.placeholder=x.parent?"The second move":"The step";
+    t.addEventListener("input",function(){ x.text=t.value; touchMonth(k); });
+    row.appendChild(t);
+
+    if(stt==="missed") row.appendChild(el("span","badge missed","Missed"));
+
+    var dd=el("input"); dd.type="date"; dd.value=x.due||""; dd.title="By when";
+    dd.addEventListener("change",function(){ x.due=dd.value; touchMonth(k); renderPlanner(); });
+    row.appendChild(dd);
+
+    var kb=el("button","kill","\u00D7"); kb.title="Remove step";
+    kb.addEventListener("click",function(){
+      p.steps=p.steps.filter(function(o){ return o.id!==x.id && o.parent!==x.id; });
+      touchMonth(k); renderPlanner();
+    });
+    row.appendChild(kb);
+    box.appendChild(row);
+
+    /* A breached step gets one prompt to name the next move, not a nag on every render. */
+    if(stt==="missed" && !hasRecovery(p,x)){
+      var fr=el("div","fixrow");
+      var fb=el("button","fixbtn","+ Recovery step");
+      fb.title="This slipped \u2014 what gets it done anyway?";
+      fb.addEventListener("click",function(){
+        p.steps.push({ id:uid("st"), text:"", due:"", done:false, doneAt:"", parent:x.id });
+        touchMonth(k); renderPlanner();
+        var all=document.querySelectorAll("#plProj .stp.recov .txt");
+        if(all.length) all[all.length-1].focus();
+      });
+      fr.appendChild(fb); box.appendChild(fr);
+    }
+  });
+
+  var add=el("div","stepadd");
+  var inp=el("input"); inp.type="text"; inp.placeholder="Add a step \u2014 what has to happen";
+  var due=el("input"); due.type="date"; due.title="By when \u00b7 optional";
+  due.style.cssText="background:var(--page);border:1px solid var(--edge);border-radius:9px;"+
+                    "color:var(--muted);font-family:var(--mono);font-size:11px;padding:7px 8px";
+  var btn=el("button","btn","Add");
+  function go(){
+    var v=inp.value.trim(); if(!v) return;
+    p.steps.push({ id:uid("st"), text:v, due:due.value||"", done:false, doneAt:"", parent:"" });
+    inp.value=""; due.value=""; touchMonth(k); renderPlanner();
+    var f=document.querySelector("#plProj .pj.open .stepadd input[type=text]");
+    if(f) f.focus();
+  }
+  inp.addEventListener("keydown",function(e){ if(e.key==="Enter") go(); });
+  due.addEventListener("keydown",function(e){ if(e.key==="Enter") go(); });
+  btn.addEventListener("click",go);
+  add.appendChild(inp); add.appendChild(due); add.appendChild(btn);
+  box.appendChild(add);
+  return box;
+}
 
 function renderPlanner(){
   var k=state.plMonth||monthKey(today()), m=month(k);
@@ -2030,17 +2175,54 @@ function renderPlanner(){
   var ps=$("plProj"); ps.innerHTML="";
   var shipped=m.projects.filter(function(p){return p.status==="shipped";}).length;
   var live=m.projects.filter(function(p){return p.status!=="dropped";}).length;
+  var breached=0;
   if(!m.projects.length) ps.appendChild(el("p","empty","Nothing planned yet."));
   m.projects.forEach(function(p){
-    ps.appendChild(plRow({
+    var st=planStats(p);
+    if(p.status!=="dropped") breached+=st.missed;
+    var box=el("div","pj"+(openPlan===p.id?" open":""));
+
+    var ed=el("button","edit","\u22EF");
+    ed.title=st.total?"Plan \u00b7 "+st.done+" of "+st.total+" steps":"Add a plan";
+    ed.setAttribute("aria-expanded",openPlan===p.id?"true":"false");
+    ed.addEventListener("click",function(){
+      openPlan=(openPlan===p.id)?null:p.id; renderPlanner();
+    });
+
+    var pill=cycleBtn(PROJ_STATES,p.status||"planned",function(v){ p.status=v; touchMonth(k); renderPlanner(); });
+    var tail=el("div"); tail.style.cssText="display:flex;align-items:center;gap:7px;flex:none";
+    if(st.missed) tail.appendChild(el("span","badge missed",st.missed+" missed"));
+    tail.appendChild(pill); tail.appendChild(ed);
+
+    box.appendChild(plRow({
       title:p.name, titlePh:"Project", sub:p.note, subPh:"What done looks like",
       onTitle:function(v){ p.name=v; touchMonth(k); },
       onSub:function(v){ p.note=v; touchMonth(k); },
-      tail:cycleBtn(PROJ_STATES,p.status||"planned",function(v){ p.status=v; touchMonth(k); renderPlanner(); }),
-      onKill:function(){ m.projects=m.projects.filter(function(o){return o.id!==p.id;}); touchMonth(k); renderPlanner(); }
+      tail:tail,
+      onKill:function(){
+        m.projects=m.projects.filter(function(o){return o.id!==p.id;});
+        if(openPlan===p.id) openPlan=null;
+        touchMonth(k); renderPlanner();
+      }
     }));
+
+    if(st.total){
+      var pg=el("div","pgline");
+      var bar=el("div","bar"), fill=el("i");
+      fill.style.width=Math.round(st.pct*100)+"%";
+      if(st.missed) fill.style.background="var(--gold)";
+      bar.appendChild(fill);
+      pg.appendChild(bar);
+      pg.appendChild(el("span","pc",st.done+"/"+st.total+" \u00b7 "+Math.round(st.pct*100)+"%"));
+      box.appendChild(pg);
+    }
+
+    if(openPlan===p.id) box.appendChild(planEditor(m,p,k));
+    ps.appendChild(box);
   });
-  $("plProjMeta").textContent=live?shipped+" of "+live+" shipped":"";
+  $("plProjMeta").textContent = live
+    ? shipped+" of "+live+" shipped"+(breached?" \u00b7 "+breached+" step"+(breached===1?"":"s")+" missed":"")
+    : "";
 
   /* --- podcasts --- */
   $("plPodTgt").value=m.podTarget;
