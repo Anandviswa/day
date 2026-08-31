@@ -2356,6 +2356,24 @@ function setStatus(k,t,a){
   $("statusBtn").textContent=a||"";
   $("statusBtn").style.display=a?"inline":"none";
 }
+/* Re-rendering rebuilds every input, which drops focus and sends the rest of
+   what you're typing nowhere. So while a field is focused, hold the render
+   until you leave it. */
+function editing(){
+  var a=document.activeElement;
+  return !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable));
+}
+var renderHeld=false;
+function renderSoon(){
+  if(!editing()){ renderAll(); return; }
+  if(renderHeld) return;
+  renderHeld=true;
+  document.addEventListener("focusout",function once(){
+    document.removeEventListener("focusout",once);
+    renderHeld=false;
+    setTimeout(function(){ if(!editing()) renderAll(); },80);
+  });
+}
 function queueSync(){
   if(!configured()) return;
   setStatus("warn","Saved here · syncing…");
@@ -2387,10 +2405,28 @@ function sync(){
   if(q.indexOf("__lib__")>-1) payload.lib=lib;
   var mq=q.filter(isMonth).map(function(k){ return months[k.slice(10)]; }).filter(Boolean);
   if(mq.length) payload.months=mq;
+
+  /* Remember what each record looked like going out. Anything edited while the
+     request was in flight has to stay dirty, or that edit never reaches the
+     sheet — it just sits on the device looking saved. */
+  function stampOf(k){
+    if(k==="__lib__") return lib.updated_at||"";
+    if(isMonth(k)){ var m=months[k.slice(10)]; return m?(m.updated_at||""):""; }
+    var d=days[k]; return d?(d.updated_at||""):"";
+  }
+  var sentStamp={};
+  q.forEach(function(k){ sentStamp[k]=stampOf(k); });
+
   post(payload).then(function(res){
     state.syncing=false;
     if(!res||!res.ok) throw new Error(res&&res.error||"rejected");
-    write("day.dirty",[]); pull();
+    write("day.dirty", read("day.dirty",[]).filter(function(k){
+      return !(k in sentStamp) || stampOf(k)!==sentStamp[k];
+    }));
+    /* No pull here. Pushing is the common case and the server has nothing new
+       to tell us; pulling on every keystroke is what made saving feel slow. */
+    var t=nowParts();
+    setStatus("ok","Synced "+pad(t.h)+":"+pad(t.m));
   }).catch(function(e){
     state.syncing=false;
     setStatus("warn", syncError(e)+" · saved here","Retry");
@@ -2420,7 +2456,7 @@ function pull(){
       if(!loc||(srv.updated_at||"")>=(loc.updated_at||"")) months[srv.month]=srv;
     });
     saveMonths();
-    saveDays(); renderAll();
+    saveDays(); renderSoon();
     var t=nowParts();
     setStatus("ok","Synced "+pad(t.h)+":"+pad(t.m));
   }).catch(function(e){
